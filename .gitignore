@@ -1,0 +1,11 @@
+.env
+.env.local
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+node_modules/
+.next/
+coverage/
+supabase/.branches/
+supabase/.temp/
