@@ -2,57 +2,192 @@
 
 import { DashboardShell } from "@/components/dashboard-shell";
 import { StatCard } from "@/components/stat-card";
-import { chart } from "@/lib/data";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageLoading } from "@/components/ui/loading";
+import { fetchPlatformAnalytics } from "@/lib/api/analytics";
+import { fetchPlatformOrders } from "@/lib/api/orders";
+import {
+  approveRestaurant,
+  fetchPendingRestaurants,
+  getPlatformStats,
+  rejectRestaurant,
+} from "@/lib/api/restaurants";
+import { formatCompactCurrency, formatCurrency, formatDateTime } from "@/lib/format";
+import { useToast } from "@/lib/hooks/use-toast";
 import { Store, Users, WalletCards } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 
+type PendingRestaurant = Awaited<ReturnType<typeof fetchPendingRestaurants>>[number];
+
 export default function AdminPage() {
+  const { push } = useToast();
+  const [stats, setStats] = useState({
+    totalRestaurants: 0,
+    activeRestaurants: 0,
+    totalUsers: 0,
+    totalRevenue: 0,
+    totalOrders: 0,
+  });
+  const [pending, setPending] = useState<PendingRestaurant[]>([]);
+  const [orders, setOrders] = useState<Awaited<ReturnType<typeof fetchPlatformOrders>>>([]);
+  const [chart, setChart] = useState<{ name: string; revenue: number }[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [actingId, setActingId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    try {
+      const [statRows, pendingRows, orderRows, analyticsRows] = await Promise.all([
+        getPlatformStats(),
+        fetchPendingRestaurants(),
+        fetchPlatformOrders(15),
+        fetchPlatformAnalytics(30),
+      ]);
+      setStats(statRows);
+      setPending(pendingRows);
+      setOrders(orderRows);
+
+      const grouped = new Map<string, number>();
+      for (const row of analyticsRows) {
+        const key = new Date(row.metric_date).toLocaleDateString("en-PK", { month: "short", day: "numeric" });
+        grouped.set(key, (grouped.get(key) ?? 0) + row.gross_revenue);
+      }
+      setChart([...grouped.entries()].slice(-7).map(([name, revenue]) => ({ name, revenue })));
+    } catch (err) {
+      push(err instanceof Error ? err.message : "Failed to load admin dashboard", "error");
+    } finally {
+      setBusy(false);
+    }
+  }, [push]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const badgeText = useMemo(
+    () => `${stats.activeRestaurants} active`,
+    [stats.activeRestaurants]
+  );
+
+  async function handleApprove(id: string) {
+    setActingId(id);
+    try {
+      await approveRestaurant(id);
+      push("Restaurant approved", "success");
+      await load();
+    } catch (err) {
+      push(err instanceof Error ? err.message : "Failed to approve restaurant", "error");
+    } finally {
+      setActingId(null);
+    }
+  }
+
+  async function handleReject(id: string) {
+    if (!confirm("Reject and remove this restaurant request?")) return;
+    setActingId(id);
+    try {
+      await rejectRestaurant(id);
+      push("Restaurant request rejected", "success");
+      await load();
+    } catch (err) {
+      push(err instanceof Error ? err.message : "Failed to reject restaurant", "error");
+    } finally {
+      setActingId(null);
+    }
+  }
+
+  if (busy) {
+    return (
+      <DashboardShell title="Super Admin Dashboard" active="Platform Admin">
+        <PageLoading label="Loading platform data..." />
+      </DashboardShell>
+    );
+  }
+
   return (
-    <DashboardShell title="Super Admin Dashboard" active="Dashboard">
+    <DashboardShell title="Super Admin Dashboard" active="Platform Admin">
       <div className="grid gap-5 lg:grid-cols-3">
-        <StatCard icon={WalletCards} label="Total Revenue" value="Rs 4,280,000" badge="+12.5%" />
-        <StatCard icon={Store} label="Total Restaurants" value="112" badge="84 Active" />
-        <StatCard icon={Users} label="Total Platform Users" value="12,450" badge="New: 42 today" />
+        <StatCard icon={WalletCards} label="Total Revenue" value={formatCompactCurrency(stats.totalRevenue)} badge="Platform" />
+        <StatCard icon={Store} label="Total Restaurants" value={String(stats.totalRestaurants)} badge={badgeText} />
+        <StatCard icon={Users} label="Total Platform Users" value={String(stats.totalUsers)} badge={`${stats.totalOrders} orders`} />
       </div>
+
       <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_320px]">
         <section className="card p-8">
           <h2 className="text-2xl font-black">Revenue Analytics</h2>
-          <p className="text-zinc-500">Monthly performance trend</p>
+          <p className="text-zinc-500">Platform revenue trend</p>
           <div className="mt-8 h-[330px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart}>
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <Tooltip />
-                <Bar dataKey="revenue" fill="#a94f00" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {chart.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chart}>
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  <Bar dataKey="revenue" fill="#a94f00" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyState icon={WalletCards} title="No analytics yet" description="Platform analytics will appear as branches operate." />
+            )}
           </div>
         </section>
+
         <section className="card p-7">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-xl font-black">New Requests</h2>
-            <button className="text-brand-burnt">View All</button>
-          </div>
-          {["Mountain Delight", "The Burger Lab"].map((restaurant) => (
-            <div key={restaurant} className="mb-5 rounded-card border border-brand-line p-4">
-              <div className="font-black">{restaurant}</div>
-              <div className="text-sm text-zinc-500">Gilgit City, Sector B</div>
-              <div className="mt-4 flex gap-3">
-                <button className="rounded-full bg-brand-burnt px-5 py-2 font-bold text-white">Approve</button>
-                <button className="rounded-full border border-brand-line px-5 py-2 font-bold">Reject</button>
+          <h2 className="text-xl font-black">New Requests</h2>
+          {pending.length === 0 ? (
+            <p className="mt-6 text-zinc-500">No pending restaurant approvals.</p>
+          ) : (
+            pending.map((restaurant) => (
+              <div key={restaurant.id} className="mb-5 rounded-card border border-brand-line p-4">
+                <div className="font-black">{restaurant.name}</div>
+                <div className="text-sm text-zinc-500">{restaurant.address}</div>
+                <div className="text-sm text-zinc-500">{restaurant.profiles?.full_name ?? "Unknown owner"}</div>
+                <div className="mt-4 flex gap-3">
+                  <Button size="sm" onClick={() => handleApprove(restaurant.id)} disabled={actingId === restaurant.id}>
+                    Approve
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => handleReject(restaurant.id)} disabled={actingId === restaurant.id}>
+                    Reject
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </section>
       </div>
+
       <section className="card mt-8 overflow-hidden">
         <div className="p-7 text-xl font-black">Recent Platform Activity</div>
-        <table className="w-full text-left">
-          <thead className="bg-[#f0f0f2]"><tr>{["Transaction ID", "User", "Restaurant", "Amount", "Status", "Actions"].map((h) => <th className="px-7 py-4" key={h}>{h}</th>)}</tr></thead>
-          <tbody>{["#GB-99281", "#GB-99280", "#GB-99279"].map((id, index) => <tr className="border-t border-brand-line" key={id}><td className="px-7 py-6">{id}</td><td>Ahmed S.</td><td>Cafe de Hunza</td><td className="font-bold">Rs {index ? "3,400" : "1,250"}</td><td>COMPLETED</td><td>•••</td></tr>)}</tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] text-left">
+            <thead className="bg-[#f0f0f2]">
+              <tr>
+                {["Order ID", "Customer", "Restaurant", "Amount", "Status", "Placed"].map((h) => (
+                  <th key={h} className="px-7 py-4">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id} className="border-t border-brand-line">
+                  <td className="px-7 py-6">{order.order_number}</td>
+                  <td className="px-7 py-6">{order.profiles?.full_name ?? "Guest"}</td>
+                  <td className="px-7 py-6">{order.restaurants?.name ?? "—"}</td>
+                  <td className="px-7 py-6 font-bold">{formatCurrency(order.total_amount)}</td>
+                  <td className="px-7 py-6">
+                    <StatusBadge status={order.status} />
+                  </td>
+                  <td className="px-7 py-6 text-sm text-zinc-500">{formatDateTime(order.placed_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </DashboardShell>
   );
 }
-
