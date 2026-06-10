@@ -21,7 +21,7 @@ import { useToast } from "@/lib/hooks/use-toast";
 import { useWorkspace } from "@/lib/hooks/use-workspace";
 import type { Category, FoodItem, FoodItemInput } from "@/lib/types";
 import { CheckCircle, CircleX, Pencil, Plus, Star, Trash2, Utensils } from "lucide-react";
-import Image from "next/image";
+import { FoodImage } from "@/components/food-image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export default function MenuPage() {
@@ -207,9 +207,8 @@ export default function MenuPage() {
                 <tr key={item.id} className="border-t border-brand-line">
                   <td className="px-7 py-5">
                     <div className="flex items-center gap-4">
-                      <Image
-                        src={item.image_url ?? "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=300&q=80"}
-                        alt=""
+                      <FoodImage
+                        src={item.image_url}
                         width={64}
                         height={64}
                         className="h-16 w-16 rounded-full object-cover"

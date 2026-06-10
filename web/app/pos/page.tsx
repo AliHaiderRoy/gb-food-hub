@@ -11,7 +11,7 @@ import { useToast } from "@/lib/hooks/use-toast";
 import { useWorkspace } from "@/lib/hooks/use-workspace";
 import type { CartLine, Category, FoodItem, PaymentMethod } from "@/lib/types";
 import { Minus, Plus, Search, ShoppingBag, Utensils } from "lucide-react";
-import Image from "next/image";
+import { FoodImage } from "@/components/food-image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -177,12 +177,7 @@ export default function PosPage() {
             {filteredItems.map((item) => (
               <article key={item.id} className="card overflow-hidden">
                 <div className="relative h-40">
-                  <Image
-                    src={item.image_url ?? "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=300&q=80"}
-                    alt=""
-                    fill
-                    className="object-cover"
-                  />
+                  <FoodImage src={item.image_url} alt="" fill className="object-cover" />
                   {item.is_featured ? (
                     <span className="absolute right-4 top-3 rounded-full bg-white px-3 py-1 text-xs font-black text-brand-burnt">
                       FEATURED

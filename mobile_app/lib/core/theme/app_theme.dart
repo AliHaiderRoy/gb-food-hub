@@ -39,7 +39,7 @@ class AppTheme {
         backgroundColor: Colors.white,
         foregroundColor: AppColors.burnt,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: isDark ? const Color(0xFF1D1F24) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
