@@ -65,5 +65,7 @@ The implementation follows the provided UI references: warm orange accents, soft
 
 ## Deployment
 
+flutter run -d chrome
+
 See [docs/deployment.md](docs/deployment.md).
 
