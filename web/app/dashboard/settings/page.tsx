@@ -22,6 +22,8 @@ export default function SettingsPage() {
   const [minOrder, setMinOrder] = useState("0");
   const [prepMinutes, setPrepMinutes] = useState("30");
   const [isOpen, setIsOpen] = useState(true);
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -35,6 +37,8 @@ export default function SettingsPage() {
     setMinOrder(String(restaurant.min_order_amount));
     setPrepMinutes(String(restaurant.estimated_delivery_minutes));
     setIsOpen(restaurant.is_open);
+    setIsFeatured(restaurant.is_featured);
+    setImageUrl(restaurant.image_url ?? "");
   }, [restaurant]);
 
   async function handleSave(event: React.FormEvent) {
@@ -52,6 +56,8 @@ export default function SettingsPage() {
         min_order_amount: Number(minOrder),
         estimated_delivery_minutes: Number(prepMinutes),
         is_open: isOpen,
+        is_featured: isFeatured,
+        image_url: imageUrl || undefined,
       });
       push("Branch settings saved", "success");
       await refresh();
@@ -118,9 +124,17 @@ export default function SettingsPage() {
               <input type="number" className="rounded-full border border-brand-line px-6 py-4 outline-none" value={prepMinutes} onChange={(e) => setPrepMinutes(e.target.value)} />
             </label>
           </div>
+          <label className="grid gap-2 text-sm font-bold">
+            Cover Image URL
+            <input className="rounded-full border border-brand-line px-6 py-4 outline-none" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
+          </label>
           <label className="flex items-center gap-3 text-sm font-bold">
             <input type="checkbox" checked={isOpen} onChange={(e) => setIsOpen(e.target.checked)} />
             Restaurant is open for orders
+          </label>
+          <label className="flex items-center gap-3 text-sm font-bold">
+            <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
+            Show in mobile Featured Restaurants
           </label>
           <Button type="submit" disabled={saving}>
             {saving ? "Saving..." : "Save Settings"}

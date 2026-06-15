@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase";
-import type { Category, FoodItem, FoodItemInput } from "@/lib/types";
+import type { Category, CategoryInput, FoodItem, FoodItemInput } from "@/lib/types";
 
 export async function fetchCategories() {
   const supabase = createClient();
@@ -54,4 +54,31 @@ export async function deleteMenuItem(id: string) {
 
 export async function toggleMenuAvailability(id: string, isAvailable: boolean) {
   return updateMenuItem(id, { is_available: isAvailable });
+}
+
+export async function fetchAllCategories() {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("categories").select("*").order("sort_order");
+  if (error) throw error;
+  return data as Category[];
+}
+
+export async function createCategory(input: CategoryInput) {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("categories").insert(input).select("*").single();
+  if (error) throw error;
+  return data as Category;
+}
+
+export async function updateCategory(id: string, input: Partial<CategoryInput>) {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("categories").update(input).eq("id", id).select("*").single();
+  if (error) throw error;
+  return data as Category;
+}
+
+export async function deleteCategory(id: string) {
+  const supabase = createClient();
+  const { error } = await supabase.from("categories").delete().eq("id", id);
+  if (error) throw error;
 }

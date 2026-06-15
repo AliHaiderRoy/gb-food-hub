@@ -6,16 +6,19 @@ class ShellScaffold extends StatelessWidget {
     required this.child,
     required this.index,
     required this.onTap,
+    this.drawer,
     super.key,
   });
 
   final Widget child;
   final int index;
   final ValueChanged<int> onTap;
+  final Widget? drawer;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: drawer,
       body: child,
       bottomNavigationBar: Container(
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),

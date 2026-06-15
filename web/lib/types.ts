@@ -40,6 +40,7 @@ export type Restaurant = {
   image_url: string | null;
   is_approved: boolean;
   is_open: boolean;
+  is_featured: boolean;
   delivery_fee: number;
   min_order_amount: number;
   estimated_delivery_minutes: number;
@@ -148,8 +149,17 @@ export type RestaurantInput = {
   phone?: string;
   description?: string;
   cuisine?: string;
+  image_url?: string;
   is_open?: boolean;
+  is_featured?: boolean;
   delivery_fee?: number;
   min_order_amount?: number;
   estimated_delivery_minutes?: number;
+};
+
+export type CategoryInput = {
+  name: string;
+  icon?: string | null;
+  sort_order?: number;
+  is_active?: boolean;
 };
