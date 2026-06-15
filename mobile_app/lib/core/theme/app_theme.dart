@@ -33,11 +33,11 @@ class AppTheme {
         bodyColor: isDark ? Colors.white : AppColors.ink,
         displayColor: isDark ? Colors.white : AppColors.ink,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.burnt,
+        backgroundColor: isDark ? const Color(0xFF101114) : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppColors.burnt,
       ),
       cardTheme: CardThemeData(
         elevation: 0,

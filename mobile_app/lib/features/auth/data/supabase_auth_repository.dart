@@ -7,12 +7,20 @@ class SupabaseAuthRepository implements AuthRepository {
   final SupabaseClient _client;
 
   @override
+  bool get isSignedIn => _client.auth.currentUser != null;
+
+  @override
   Future<void> signIn({required String email, required String password}) async {
     await _client.auth.signInWithPassword(email: email, password: password);
   }
 
   @override
-  Future<void> signUp({required String email, required String password, required String fullName, required String phone}) async {
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String fullName,
+    required String phone,
+  }) async {
     final result = await _client.auth.signUp(
       email: email,
       password: password,
@@ -20,7 +28,7 @@ class SupabaseAuthRepository implements AuthRepository {
     );
     final user = result.user;
     if (user == null) return;
-    await _client.from('profiles').insert({
+    await _client.from('profiles').upsert({
       'id': user.id,
       'email': email,
       'full_name': fullName,
@@ -30,9 +38,38 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> signInWithGoogle({required String redirectTo}) async {
+    await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: redirectTo,
+    );
+  }
+
+  @override
   Future<void> sendPasswordReset(String email) => _client.auth.resetPasswordForEmail(email);
 
   @override
   Future<void> signOut() => _client.auth.signOut();
-}
 
+  @override
+  Future<UserProfile?> fetchCurrentProfile() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+    final row = await _client.from('profiles').select().eq('id', user.id).maybeSingle();
+    if (row == null) return null;
+    return UserProfile(
+      id: row['id'] as String,
+      fullName: row['full_name'] as String,
+      email: row['email'] as String,
+      phone: row['phone'] as String?,
+      role: row['role'] as String? ?? 'customer',
+    );
+  }
+
+  @override
+  Future<void> updateProfile({required String fullName, required String phone}) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw StateError('Authentication required.');
+    await _client.from('profiles').update({'full_name': fullName, 'phone': phone}).eq('id', user.id);
+  }
+}

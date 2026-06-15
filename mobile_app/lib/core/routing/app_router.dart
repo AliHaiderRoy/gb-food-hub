@@ -13,28 +13,48 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingPage()),
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
-      GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
+      GoRoute(
+          path: '/forgot-password',
+          builder: (_, __) => const ForgotPasswordPage()),
       GoRoute(path: '/otp', builder: (_, __) => const OtpPage()),
       GoRoute(path: '/', builder: (_, __) => const HomePage()),
       GoRoute(path: '/search', builder: (_, __) => const SearchPage()),
-      GoRoute(path: '/restaurants', builder: (_, __) => const RestaurantListingPage()),
-      GoRoute(path: '/restaurant/:id', builder: (_, state) => RestaurantDetailsPage(id: state.pathParameters['id']!)),
-      GoRoute(path: '/food/:id', builder: (_, state) => FoodDetailsPage(id: state.pathParameters['id']!)),
+      GoRoute(
+          path: '/restaurants',
+          builder: (_, __) => const RestaurantListingPage()),
+      GoRoute(
+          path: '/restaurant/:id',
+          builder: (_, state) =>
+              RestaurantDetailsPage(id: state.pathParameters['id']!)),
+      GoRoute(
+          path: '/food/:id',
+          builder: (_, state) =>
+              FoodDetailsPage(id: state.pathParameters['id']!)),
       GoRoute(path: '/cart', builder: (_, __) => const CartPage()),
       GoRoute(path: '/checkout', builder: (_, __) => const CheckoutPage()),
       GoRoute(path: '/orders', builder: (_, __) => const OrderHistoryPage()),
-      GoRoute(path: '/tracking/:id', builder: (_, state) => OrderTrackingPage(id: state.pathParameters['id']!)),
+      GoRoute(
+          path: '/tracking/:id',
+          builder: (_, state) => OrderTrackingPage(
+                id: state.pathParameters['id']!,
+                fromSuccess: state.uri.queryParameters['from'] == 'success',
+              )),
       GoRoute(path: '/success', builder: (_, __) => const PaymentSuccessPage()),
       GoRoute(path: '/favorites', builder: (_, __) => const FavoritesPage()),
-      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsPage()),
+      GoRoute(
+          path: '/notifications',
+          builder: (_, __) => const NotificationsPage()),
       GoRoute(path: '/profile', builder: (_, __) => const ProfilePage()),
-      GoRoute(path: '/edit-profile', builder: (_, __) => const EditProfilePage()),
-      GoRoute(path: '/change-password', builder: (_, __) => const ChangePasswordPage()),
+      GoRoute(
+          path: '/edit-profile', builder: (_, __) => const EditProfilePage()),
+      GoRoute(
+          path: '/change-password',
+          builder: (_, __) => const ChangePasswordPage()),
       GoRoute(path: '/addresses', builder: (_, __) => const AddressPage()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
       GoRoute(path: '/reviews', builder: (_, __) => const ReviewsPage()),
-      GoRoute(path: '/write-review', builder: (_, __) => const WriteReviewPage()),
+      GoRoute(
+          path: '/write-review', builder: (_, __) => const WriteReviewPage()),
     ],
   );
 });
-

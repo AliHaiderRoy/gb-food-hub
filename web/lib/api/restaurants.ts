@@ -9,7 +9,7 @@ export async function fetchRestaurant(id: string) {
   return data as Restaurant;
 }
 
-export async function updateRestaurant(id: string, input: RestaurantInput) {
+export async function updateRestaurant(id: string, input: Partial<RestaurantInput>) {
   const supabase = createClient();
   const payload: Record<string, unknown> = { ...input };
   if (input.name) payload.slug = slugify(input.name);
